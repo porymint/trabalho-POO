@@ -1,45 +1,54 @@
 //
 // Created by Pedro Freitas on 03/11/2026.
 //
+
 #include "Fabrica.h"
 #include "Settings.h"
 #include "Maquina.h"
+#include "MaquinasDerivadas.h"
+#include "Engenheiro.h"
 #include <fstream>
-#include <iostream>
 #include <cstdlib>
 #include <ctime>
 
 using namespace std;
 
 namespace {
-    class MaquinaBaseSimples : public Maquina {
-    private:
-        char tipoSimbolo;
-        int custoMaquina;
-
-    public:
-        MaquinaBaseSimples(char tipo, int l, int c, char dir, int custo)
-                : Maquina(l, c, dir), tipoSimbolo(tipo), custoMaquina(custo) {}
-
-        char getSimbolo() const override { return tipoSimbolo; }
-        std::string getNome() const override { return std::string("Maquina ") + tipoSimbolo; }
-        std::string getDescricao() const override { return "Maquina do tipo " + std::string(1, tipoSimbolo); }
-        bool aceita(const Item&) const override { return false; }
-        void recebe(const Item&, int) override {}
-        void atua(Fabrica&) override {}
-        int getCusto() const { return custoMaquina; }
-    };
+    Maquina* criaMaquinaPorTipo(char tipo, int l, int c, char dir) {
+        switch (tipo) {
+            case 'P': return new Perfuradora(l, c, dir);
+            case 'T': return new Transportador(l, c, dir);
+            case 'R': return new Refinaria(l, c, dir);
+            case 'O': return new Oficina(l, c, dir);
+            case 'S': return new Silo(l, c, dir);
+            case 'L': return new Lancador(l, c, dir);
+            default:  return nullptr;
+        }
+    }
 
     int custoPorTipo(char tipo) {
         switch (tipo) {
+            case 'P': return Settings::CUSTO_PERFURADORA;
+            case 'T': return Settings::CUSTO_TRANSPORTADOR;
+            case 'R': return Settings::CUSTO_REFINARIA;
+            case 'O': return Settings::CUSTO_OFICINA;
             case 'S': return Settings::CUSTO_SILO;
-            case 'P':
-            case 'T':
-            case 'R':
-            case 'O':
-            case 'L': return 50;
+            case 'L': return Settings::CUSTO_LANCADOR;
             default:  return -1;
         }
+    }
+}
+
+int Fabrica::indiceSimboloItem(char s) const {
+    switch (s) {
+        case 'f': return 0;
+        case 'S': return 1;
+        case 'g': return 2;
+        case 'P': return 3;
+        case 'i': return 4;
+        case 'a': return 5;
+        case 'k': return 6;
+        default:  return -1;
     }
 }
 
@@ -47,7 +56,11 @@ void Fabrica::alocaMemoria(int nl, int nc) {
     linhas = nl;
     colunas = nc;
     if (linhas > 0 && colunas > 0) {
-        grelha = new Terreno[linhas * colunas];
+        int total = linhas * colunas;
+        grelha = new Terreno*[total];
+        for (int i = 0; i < total; ++i) {
+            grelha[i] = new Solo();
+        }
     } else {
         grelha = nullptr;
     }
@@ -55,6 +68,10 @@ void Fabrica::alocaMemoria(int nl, int nc) {
 
 void Fabrica::libertaMemoria() {
     if (grelha != nullptr) {
+        int total = linhas * colunas;
+        for (int i = 0; i < total; ++i) {
+            delete grelha[i];
+        }
         delete[] grelha;
         grelha = nullptr;
     }
@@ -73,9 +90,20 @@ void Fabrica::aumentaMaquinas() {
     capacidadeMaquinas = novaCapacidade;
 }
 
+void Fabrica::aumentaEngenheiros() {
+    int novaCapacidade = (capacidadeEngenheiros == 0) ? 4 : capacidadeEngenheiros * 2;
+    Engenheiro** novo = new Engenheiro*[novaCapacidade];
+    for (int i = 0; i < numEngenheiros; ++i) {
+        novo[i] = engenheiros[i];
+    }
+    delete[] engenheiros;
+    engenheiros = novo;
+    capacidadeEngenheiros = novaCapacidade;
+}
+
 void Fabrica::aumentaEventos() {
     int novaCapacidade = (capacidadeEventos == 0) ? 8 : capacidadeEventos * 2;
-    std::string* novo = new std::string[novaCapacidade];
+    string* novo = new string[novaCapacidade];
     for (int i = 0; i < numEventos; ++i) {
         novo[i] = eventos[i];
     }
@@ -85,10 +113,12 @@ void Fabrica::aumentaEventos() {
 }
 
 Fabrica::Fabrica(int nl, int nc)
-        : linhas(0), colunas(0), grelha(nullptr),
-          instante(0), creditos(Settings::CREDITS_INICIAIS),
-          maquinas(nullptr), numMaquinas(0), capacidadeMaquinas(0),
-          eventos(nullptr), numEventos(0), capacidadeEventos(0) {
+    : linhas(0), colunas(0), grelha(nullptr),
+      instante(0), creditos(Settings::CREDITS_INICIAIS),
+      maquinas(nullptr), numMaquinas(0), capacidadeMaquinas(0),
+      engenheiros(nullptr), numEngenheiros(0), capacidadeEngenheiros(0), proximoIdEngenheiro(1),
+      eventos(nullptr), numEventos(0), capacidadeEventos(0) {
+    for (int i = 0; i < 7; ++i) totalEnviados[i] = 0;
     alocaMemoria(nl, nc);
     srand(static_cast<unsigned int>(time(nullptr)));
 }
@@ -98,6 +128,12 @@ Fabrica::~Fabrica() {
         delete maquinas[i];
     }
     delete[] maquinas;
+
+    for (int i = 0; i < numEngenheiros; ++i) {
+        delete engenheiros[i];
+    }
+    delete[] engenheiros;
+
     delete[] eventos;
     libertaMemoria();
 }
@@ -108,8 +144,7 @@ bool Fabrica::posicaoValida(int l, int c) const {
 
 const Terreno* Fabrica::getTerreno(int l, int c) const {
     if (posicaoValida(l, c) && grelha != nullptr) {
-        int indice = (l * colunas) + c;
-        return &grelha[indice];
+        return grelha[(l * colunas) + c];
     }
     return nullptr;
 }
@@ -119,10 +154,14 @@ bool Fabrica::criarAleatoria(int nl, int nc) {
         return false;
     }
 
-    for (int i = 0; i < numMaquinas; ++i) {
-        delete maquinas[i];
-    }
+    for (int i = 0; i < numMaquinas; ++i) delete maquinas[i];
     numMaquinas = 0;
+
+    for (int i = 0; i < numEngenheiros; ++i) delete engenheiros[i];
+    numEngenheiros = 0;
+    proximoIdEngenheiro = 1;
+
+    for (int i = 0; i < 7; ++i) totalEnviados[i] = 0;
     numEventos = 0;
     instante = 0;
     creditos = Settings::CREDITS_INICIAIS;
@@ -130,30 +169,37 @@ bool Fabrica::criarAleatoria(int nl, int nc) {
     libertaMemoria();
     alocaMemoria(nl, nc);
 
-    for (int i = 0; i < linhas; ++i) {
-        for (int j = 0; j < colunas; ++j) {
-            int indice = (i * colunas) + j;
-            int chance = rand() % 100;
-
-            if (chance < 5) {
-                grelha[indice].setTipo('#');
-                grelha[indice].setQuantidade(0);
-            } else if (chance < 15) {
-                grelha[indice].setTipo('%');
-                int quantidade = Settings::MIN_MATERIA_DEPOSITO +
-                                 rand() % (Settings::MAX_MATERIA_DEPOSITO - Settings::MIN_MATERIA_DEPOSITO + 1);
-                grelha[indice].setQuantidade(quantidade);
-            } else {
-                grelha[indice].setTipo('.');
-                grelha[indice].setQuantidade(0);
-            }
+    int totalPos = nl * nc;
+    int craterasColocadas = 0;
+    while (craterasColocadas < Settings::NUM_CRATERAS_INICIAIS && craterasColocadas < totalPos) {
+        int pos = rand() % totalPos;
+        if (dynamic_cast<Solo*>(grelha[pos]) != nullptr) {
+            delete grelha[pos];
+            grelha[pos] = new Cratera();
+            ++craterasColocadas;
         }
     }
+
+    int depositosColocados = 0;
+    while (depositosColocados < Settings::NUM_DEPOSITOS_INICIAIS && depositosColocados < totalPos) {
+        int pos = rand() % totalPos;
+        if (dynamic_cast<Solo*>(grelha[pos]) != nullptr) {
+            int qtd = Settings::MIN_MATERIA_DEPOSITO +
+                      (rand() % (Settings::MAX_MATERIA_DEPOSITO - Settings::MIN_MATERIA_DEPOSITO + 1));
+            int tipoRand = rand() % 3;
+            delete grelha[pos];
+            if (tipoRand == 0) grelha[pos] = new DepositoFerro(qtd);
+            else if (tipoRand == 1) grelha[pos] = new DepositoSilicio(qtd);
+            else grelha[pos] = new DepositoGelo(qtd);
+            ++depositosColocados;
+        }
+    }
+
     return true;
 }
 
-bool Fabrica::carregarDeFicheiro(const std::string& nomeFicheiro) {
-    std::ifstream ficheiro(nomeFicheiro);
+bool Fabrica::carregarDeFicheiro(const string& nomeFicheiro) {
+    ifstream ficheiro(nomeFicheiro);
     if (!ficheiro.is_open()) {
         return false;
     }
@@ -167,13 +213,16 @@ bool Fabrica::carregarDeFicheiro(const std::string& nomeFicheiro) {
         return false;
     }
 
-    std::string linha;
-    std::getline(ficheiro, linha);
+    string linha;
+    getline(ficheiro, linha);
 
-    Terreno* novaGrelha = new Terreno[nl * nc];
+    int total = nl * nc;
+    Terreno** novaGrelha = new Terreno*[total];
+    for (int i = 0; i < total; ++i) novaGrelha[i] = nullptr;
 
     for (int i = 0; i < nl; ++i) {
-        if (!std::getline(ficheiro, linha)) {
+        if (!getline(ficheiro, linha)) {
+            for (int k = 0; k < total; ++k) delete novaGrelha[k];
             delete[] novaGrelha;
             return false;
         }
@@ -183,6 +232,7 @@ bool Fabrica::carregarDeFicheiro(const std::string& nomeFicheiro) {
         }
 
         if (static_cast<int>(linha.size()) != nc) {
+            for (int k = 0; k < total; ++k) delete novaGrelha[k];
             delete[] novaGrelha;
             return false;
         }
@@ -192,27 +242,31 @@ bool Fabrica::carregarDeFicheiro(const std::string& nomeFicheiro) {
             int idx = (i * nc) + j;
 
             if (ch == ' ' || ch == '.') {
-                novaGrelha[idx].setTipo('.');
-                novaGrelha[idx].setQuantidade(0);
+                novaGrelha[idx] = new Solo();
             } else if (ch == '#') {
-                novaGrelha[idx].setTipo('#');
-                novaGrelha[idx].setQuantidade(0);
+                novaGrelha[idx] = new Cratera();
             } else if (ch == '%' || ch == '$' || ch == '~') {
-                novaGrelha[idx].setTipo(ch);
                 int qtd = Settings::MIN_MATERIA_DEPOSITO +
-                          (std::rand() % (Settings::MAX_MATERIA_DEPOSITO - Settings::MIN_MATERIA_DEPOSITO + 1));
-                novaGrelha[idx].setQuantidade(qtd);
+                          (rand() % (Settings::MAX_MATERIA_DEPOSITO - Settings::MIN_MATERIA_DEPOSITO + 1));
+                if (ch == '%') novaGrelha[idx] = new DepositoFerro(qtd);
+                else if (ch == '$') novaGrelha[idx] = new DepositoSilicio(qtd);
+                else novaGrelha[idx] = new DepositoGelo(qtd);
             } else {
+                for (int k = 0; k < total; ++k) delete novaGrelha[k];
                 delete[] novaGrelha;
                 return false;
             }
         }
     }
 
-    for (int i = 0; i < numMaquinas; ++i) {
-        delete maquinas[i];
-    }
+    for (int i = 0; i < numMaquinas; ++i) delete maquinas[i];
     numMaquinas = 0;
+
+    for (int i = 0; i < numEngenheiros; ++i) delete engenheiros[i];
+    numEngenheiros = 0;
+    proximoIdEngenheiro = 1;
+
+    for (int i = 0; i < 7; ++i) totalEnviados[i] = 0;
     numEventos = 0;
     instante = 0;
     creditos = Settings::CREDITS_INICIAIS;
@@ -243,7 +297,7 @@ bool Fabrica::adicionaMaquina(Maquina* m) {
     if (m == nullptr) return false;
 
     const Terreno* t = getTerreno(m->getLinha(), m->getColuna());
-    if (t == nullptr || t->getTipo() == '#') return false;
+    if (t == nullptr || !t->podeReceberMaquina()) return false;
     if (getMaquina(m->getLinha(), m->getColuna()) != nullptr) return false;
 
     if (numMaquinas == capacidadeMaquinas) aumentaMaquinas();
@@ -252,12 +306,10 @@ bool Fabrica::adicionaMaquina(Maquina* m) {
 }
 
 bool Fabrica::comprarMaquina(char tipo, int l, int c, char dir) {
-    if (!posicaoValida(l, c)) {
-        return false;
-    }
+    if (!posicaoValida(l, c)) return false;
 
     const Terreno* t = getTerreno(l, c);
-    if (t == nullptr || t->getTipo() == '#' || getMaquina(l, c) != nullptr) {
+    if (t == nullptr || !t->podeReceberMaquina() || getMaquina(l, c) != nullptr) {
         return false;
     }
 
@@ -270,7 +322,9 @@ bool Fabrica::comprarMaquina(char tipo, int l, int c, char dir) {
         return false;
     }
 
-    Maquina* nova = new MaquinaBaseSimples(tipo, l, c, dir, custo);
+    Maquina* nova = criaMaquinaPorTipo(tipo, l, c, dir);
+    if (nova == nullptr) return false;
+
     creditos -= custo;
     if (!adicionaMaquina(nova)) {
         creditos += custo;
@@ -283,21 +337,17 @@ bool Fabrica::comprarMaquina(char tipo, int l, int c, char dir) {
 
 bool Fabrica::venderMaquina(int l, int c) {
     Maquina* m = getMaquina(l, c);
-    if (m == nullptr) {
-        return false;
+    if (m == nullptr) return false;
+
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getMaquina() == m) {
+            engenheiros[i]->desassociar();
+        }
     }
+    m->limpaEngenheiros();
 
-    int custo = 0;
-    if (auto* mSimples = dynamic_cast<MaquinaBaseSimples*>(m)) {
-        custo = mSimples->getCusto();
-    } else {
-        int cTipo = custoPorTipo(m->getSimbolo());
-        if (cTipo > 0) custo = cTipo;
-    }
+    creditos += m->getCustoCompra() / 2;
 
-    creditos += custo / 2;
-
-    // Retira do array, deslocando os seguintes uma posicao para tras.
     for (int i = 0; i < numMaquinas; ++i) {
         if (maquinas[i] == m) {
             for (int j = i; j < numMaquinas - 1; ++j) {
@@ -314,26 +364,119 @@ bool Fabrica::venderMaquina(int l, int c) {
 
 bool Fabrica::rodarMaquina(int l, int c, char dir) {
     Maquina* m = getMaquina(l, c);
-    if (m == nullptr) {
-        return false;
-    }
+    if (m == nullptr) return false;
     m->setDirecao(dir);
     return true;
 }
 
-void Fabrica::registaEvento(const std::string& texto) {
+bool Fabrica::melhorarMaquina(int l, int c, string& mensagem) {
+    Maquina* m = getMaquina(l, c);
+    if (m == nullptr) {
+        mensagem = "nao existe maquina nessa posicao";
+        return false;
+    }
+    return m->melhorar(creditos, mensagem);
+}
+
+Engenheiro* Fabrica::getEngenheiroPorIndice(int i) const {
+    if (i < 0 || i >= numEngenheiros) return nullptr;
+    return engenheiros[i];
+}
+
+Engenheiro* Fabrica::getEngenheiroPorId(int id) const {
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getId() == id) {
+            return engenheiros[i];
+        }
+    }
+    return nullptr;
+}
+
+bool Fabrica::contratarEngenheiro(const string& nome, int& novoId) {
+    if (nome.empty() || creditos < Settings::CUSTO_ENGENHEIRO) {
+        return false;
+    }
+    creditos -= Settings::CUSTO_ENGENHEIRO;
+    if (numEngenheiros == capacidadeEngenheiros) aumentaEngenheiros();
+    novoId = proximoIdEngenheiro++;
+    engenheiros[numEngenheiros++] = new Engenheiro(novoId, nome, nullptr);
+    return true;
+}
+
+bool Fabrica::atribuiEngenheiro(int id, int l, int c) {
+    Engenheiro* eng = getEngenheiroPorId(id);
+    Maquina* dest = getMaquina(l, c);
+    if (eng == nullptr || dest == nullptr) return false;
+
+    Maquina* anterior = eng->getMaquina();
+    if (anterior == dest) return true;
+
+    if (anterior != nullptr) {
+        anterior->removeEngenheiro();
+    }
+    eng->associar(dest);
+    dest->adicionaEngenheiro();
+    return true;
+}
+
+bool Fabrica::despedirEngenheiro(int id) {
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getId() == id) {
+            Engenheiro* eng = engenheiros[i];
+            if (eng->getMaquina() != nullptr) {
+                eng->getMaquina()->removeEngenheiro();
+            }
+            for (int j = i; j < numEngenheiros - 1; ++j) {
+                engenheiros[j] = engenheiros[j + 1];
+            }
+            --numEngenheiros;
+            delete eng;
+            return true;
+        }
+    }
+    return false;
+}
+
+void Fabrica::registaEnvioTerra(const Item& item) {
+    int idx = indiceSimboloItem(item.getSimbolo());
+    if (idx >= 0 && idx < 7) {
+        ++totalEnviados[idx];
+    }
+}
+
+int Fabrica::getTotalEnviado(char simbolo) const {
+    int idx = indiceSimboloItem(simbolo);
+    if (idx >= 0 && idx < 7) {
+        return totalEnviados[idx];
+    }
+    return 0;
+}
+
+void Fabrica::registaEvento(const string& texto) {
     if (numEventos == capacidadeEventos) aumentaEventos();
     eventos[numEventos++] = texto;
 }
 
 void Fabrica::avancaInstante() {
     ++instante;
-    numEventos = 0;   // os strings ficam no array e sao reutilizados
+    numEventos = 0;
 
-    // Cada maquina atua uma vez por instante.
     for (int i = 0; i < numMaquinas; ++i) {
         maquinas[i]->atua(*this);
     }
 
-    // Entrega final: salarios dos engenheiros e regra dos creditos <= 0.
+    if (numEngenheiros > 0) {
+        int salarios = numEngenheiros * Settings::SALARIO_ENGENHEIRO;
+        creditos -= salarios;
+        if (creditos <= 0) {
+            for (int i = 0; i < numEngenheiros; ++i) {
+                if (engenheiros[i]->getMaquina() != nullptr) {
+                    engenheiros[i]->getMaquina()->removeEngenheiro();
+                }
+                delete engenheiros[i];
+            }
+            numEngenheiros = 0;
+            registaEvento("creditos <= 0: engenheiros abandonaram a fabrica");
+        }
+    }
 }

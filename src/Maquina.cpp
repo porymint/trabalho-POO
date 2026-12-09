@@ -6,7 +6,7 @@
 #include "Fabrica.h"
 
 Maquina::Maquina(int linha, int coluna, char direcao)
-    : linha(linha), coluna(coluna), direcao(direcao) {}
+    : linha(linha), coluna(coluna), direcao(direcao), engenheirosAssociados(0) {}
 
 std::string Maquina::getPosicao() const {
     std::string pos;

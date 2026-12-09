@@ -87,7 +87,7 @@ void Ecra::desenhaFabrica(const Fabrica& fabrica, int linhaInicio, int colunaIni
                 if (m != nullptr) {
                     escreve(m->getSimbolo());
                 } else {
-                    escreve(t->getTipo());
+                    escreve(t->getSimbolo());
                 }
             }
         }

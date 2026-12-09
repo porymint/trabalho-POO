@@ -6,45 +6,43 @@
 #define TP_FABRICA_H
 
 #include <string>
+#include "Terreno.h"
+#include "Item.h"
 
 class Maquina;
-
-class Terreno {
-private:
-    char tipo = ' ';
-    int quantidade = 0;
-
-public:
-    char getTipo() const { return tipo; }
-    int getQuantidade() const { return quantidade; }
-
-    void setTipo(char t) { tipo = t; }
-    void setQuantidade(int q) { quantidade = q; }
-};
+class Engenheiro;
 
 class Fabrica {
 private:
     int linhas;
     int colunas;
 
-    Terreno* grelha;
+    Terreno** grelha;
 
     int instante;
     int creditos;
 
-    // Arrays dinamicos geridos com new[]/delete[] (crescem por duplicacao).
-    Maquina** maquinas;          // a Fabrica e dona das maquinas apontadas
+    Maquina** maquinas;
     int numMaquinas;
     int capacidadeMaquinas;
 
-    std::string* eventos;        // resumo do ultimo instante
+    Engenheiro** engenheiros;
+    int numEngenheiros;
+    int capacidadeEngenheiros;
+    int proximoIdEngenheiro;
+
+    std::string* eventos;
     int numEventos;
     int capacidadeEventos;
+
+    int totalEnviados[7]; // f, S, g, P, i, a, k
 
     void alocaMemoria(int nl, int nc);
     void libertaMemoria();
     void aumentaMaquinas();
+    void aumentaEngenheiros();
     void aumentaEventos();
+    int indiceSimboloItem(char s) const;
 
 public:
     Fabrica(int nl = 0, int nc = 0);
@@ -62,27 +60,35 @@ public:
     const Terreno* getTerreno(int l, int c) const;
     bool posicaoValida(int l, int c) const;
 
-    // --- Tempo e creditos ---
     int getInstante() const { return instante; }
     int getCreditos() const { return creditos; }
+    void adicionaCreditos(int delta) { creditos += delta; }
     void avancaInstante();
 
-    // --- Maquinas ---
     int getNumMaquinas() const { return numMaquinas; }
     Maquina* getMaquinaPorIndice(int i) const;
     Maquina* getMaquina(int l, int c) const;
-    // Fica com a posse da maquina se devolver true. Falha (e o chamador mantem a
-    // posse) se a posicao for invalida, for uma cratera ou ja estiver ocupada.
     bool adicionaMaquina(Maquina* m);
-
-    // --- Resumo do ultimo instante (painel de estado) ---
-    void registaEvento(const std::string& texto);
-    int getNumEventos() const { return numEventos; }
-    const std::string& getEvento(int i) const { return eventos[i]; }   // 0 <= i < getNumEventos()
 
     bool comprarMaquina(char tipo, int l, int c, char dir);
     bool venderMaquina(int l, int c);
     bool rodarMaquina(int l, int c, char dir);
+    bool melhorarMaquina(int l, int c, std::string& mensagem);
+
+    int getNumEngenheiros() const { return numEngenheiros; }
+    Engenheiro* getEngenheiroPorIndice(int i) const;
+    Engenheiro* getEngenheiroPorId(int id) const;
+    bool contratarEngenheiro(const std::string& nome, int& novoId);
+    bool atribuiEngenheiro(int id, int l, int c);
+    bool despedirEngenheiro(int id);
+
+    void registaEnvioTerra(const Item& item);
+    int getTotalEnviado(char simbolo) const;
+
+    void registaEvento(const std::string& texto);
+    int getNumEventos() const { return numEventos; }
+    const std::string& getEvento(int i) const { return eventos[i]; }
 };
 
-#endif //TP_FABRICA_H
+#endif
+

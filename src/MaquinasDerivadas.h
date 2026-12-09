@@ -7,23 +7,108 @@
 
 #include "Maquina.h"
 
+class Perfuradora : public Maquina {
+private:
+    bool temItem;
+    Item itemPronto;
+    int instanteItemCriado;
+    int contadorCiclo;
+    int probabilidadePerda;
+
+public:
+    Perfuradora(int linha, int coluna, char direcao);
+
+    char getSimbolo() const override;
+    std::string getNome() const override;
+    std::string getDescricao() const override;
+    int getCustoCompra() const override;
+    bool melhorar(int& creditos, std::string& detalhe) override;
+
+    bool aceita(const Item& item) const override;
+    void recebe(const Item& item, int instante) override;
+    void atua(Fabrica& fabrica) override;
+};
+
+class Transportador : public Maquina {
+private:
+    bool ocupado;
+    Item itemAtual;
+    int instanteEntrada;
+
+public:
+    Transportador(int linha, int coluna, char direcao);
+
+    char getSimbolo() const override;
+    std::string getNome() const override;
+    std::string getDescricao() const override;
+    int getCustoCompra() const override;
+    bool melhorar(int& creditos, std::string& detalhe) override;
+
+    bool aceita(const Item& item) const override;
+    void recebe(const Item& item, int instante) override;
+    void atua(Fabrica& fabrica) override;
+};
+
+class Refinaria : public Maquina {
+private:
+    enum Estado { VAZIA, A_REFINAR, PRONTA_ENTREGAR };
+    Estado estado;
+    Item itemAtual;
+    int progresso;
+    int instanteConclusao;
+
+public:
+    Refinaria(int linha, int coluna, char direcao);
+
+    char getSimbolo() const override;
+    std::string getNome() const override;
+    std::string getDescricao() const override;
+    int getCustoCompra() const override;
+    bool melhorar(int& creditos, std::string& detalhe) override;
+
+    bool aceita(const Item& item) const override;
+    void recebe(const Item& item, int instante) override;
+    void atua(Fabrica& fabrica) override;
+};
+
+class Oficina : public Maquina {
+private:
+    enum Estado { A_RECOLHER, A_PRODUZIR, PRONTA_ENTREGAR };
+    Estado estado;
+    int qtdPlacasFerro;
+    int qtdSilicioPuro;
+    int qtdAgua;
+    int progresso;
+    int instanteConclusao;
+    bool melhoriaVelocidadeUsada;
+
+public:
+    Oficina(int linha, int coluna, char direcao);
+
+    char getSimbolo() const override;
+    std::string getNome() const override;
+    std::string getDescricao() const override;
+    int getCustoCompra() const override;
+    bool melhorar(int& creditos, std::string& detalhe) override;
+
+    bool aceita(const Item& item) const override;
+    void recebe(const Item& item, int instante) override;
+    void atua(Fabrica& fabrica) override;
+};
+
 class Silo : public Maquina {
 private:
-    struct No {
+    struct Entrada {
         Item item;
         int instanteEntrada;
-        No* seguinte;
-
-        No(const Item& i, int instante) : item(i), instanteEntrada(instante), seguinte(nullptr) {}
     };
 
-    No* primeiro;
-    No* ultimo;
+    Entrada* itens;
     int quantidade;
     int probabilidadePerda;
 
-    void acrescenta(const Item& item, int instante);
-    void removePrimeiro();
+    void realocarExato(Entrada* novoArray, int novaQtd);
+    void removeIndice(int idx);
     void liberta();
     void copiaDe(const Silo& outro);
 
@@ -38,10 +123,34 @@ public:
     char getSimbolo() const override;
     std::string getNome() const override;
     std::string getDescricao() const override;
+    int getCustoCompra() const override;
+    bool melhorar(int& creditos, std::string& detalhe) override;
 
     bool aceita(const Item& item) const override;
     void recebe(const Item& item, int instante) override;
     void atua(Fabrica& fabrica) override;
 };
 
-#endif //TP_MAQUINASDERIVADAS_H
+class Lancador : public Maquina {
+private:
+    bool temItem;
+    Item itemAtual;
+    int contadorRecarga;
+    int probabilidadePerda;
+
+public:
+    Lancador(int linha, int coluna, char direcao);
+
+    char getSimbolo() const override;
+    std::string getNome() const override;
+    std::string getDescricao() const override;
+    int getCustoCompra() const override;
+    bool melhorar(int& creditos, std::string& detalhe) override;
+
+    bool aceita(const Item& item) const override;
+    void recebe(const Item& item, int instante) override;
+    void atua(Fabrica& fabrica) override;
+};
+
+#endif
+

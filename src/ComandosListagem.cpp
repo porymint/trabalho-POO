@@ -1,6 +1,8 @@
 #include "ComandosListagem.h"
 #include "Contexto.h"
 #include "Fabrica.h"
+#include "Terreno.h"
+#include "Maquina.h"
 #include <iostream>
 #include <sstream>
 #include <cctype>
@@ -57,24 +59,12 @@ bool ComandoLPosicao::executa(Contexto& contexto, const std::string& argumentos)
             const Terreno* terreno = fabrica.getTerreno(l, c);
             
             if (terreno != nullptr) {
-                char tipo = terreno->getTipo();
-                std::string desc;
-
-                if (tipo == '.') {
-                    desc = "Solo vazio";
-                } else if (tipo == '#') {
-                    desc = "Cratera (#)";
-                } else if (tipo == '%') {
-                    desc = "Deposito de ferro (%) - Quantidade: " + std::to_string(terreno->getQuantidade());
-                } else if (tipo == '$') {
-                    desc = "Deposito de silicio ($) - Quantidade: " + std::to_string(terreno->getQuantidade());
-                } else if (tipo == '~') {
-                    desc = "Deposito de gelo (~) - Quantidade: " + std::to_string(terreno->getQuantidade());
-                } else {
-                    desc = "Desconhecido";
+                std::cout << "[" << nomeL << nomeC << "] " << terreno->getDescricao() << std::endl;
+                const Maquina* m = fabrica.getMaquina(l, c);
+                if (m != nullptr) {
+                    std::cout << "     Maquina: " << m->getDescricao()
+                              << " | Engenheiros: " << m->getEngenheirosAssociados() << std::endl;
                 }
-
-                std::cout << "[" << nomeL << nomeC << "] " << desc << std::endl;
             }
         }
     }
