@@ -15,6 +15,9 @@ private:
     int coluna;
     char direcao;   // 'c', 'b', 'e' ou 'd'
 
+protected:
+    int duracaoEfetiva(int duracaoBase, int numEngenheiros) const;
+
 public:
     Maquina(int linha, int coluna, char direcao);
     Maquina(const Maquina&) = default;
@@ -32,6 +35,7 @@ public:
     virtual char getSimbolo() const = 0;
     virtual std::string getNome() const = 0;
     virtual std::string getDescricao() const = 0;
+    virtual Maquina* clone() const = 0;
 
     virtual bool aceita(const Item& item) const = 0;
     virtual void recebe(const Item& item, int instante) = 0;

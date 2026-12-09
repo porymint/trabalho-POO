@@ -17,30 +17,6 @@ public:
     std::string ajudaDetalhada() const override;
 };
 
-class ComandoContrata : public Comando {
-public:
-    bool executa(Contexto& contexto, const std::string& argumentos) override;
-    std::string getNome() const override { return "contrata"; }
-    std::string ajudaResumida() const override;
-    std::string ajudaDetalhada() const override;
-};
-
-class ComandoAtribui : public Comando {
-public:
-    bool executa(Contexto& contexto, const std::string& argumentos) override;
-    std::string getNome() const override { return "atribui"; }
-    std::string ajudaResumida() const override;
-    std::string ajudaDetalhada() const override;
-};
-
-class ComandoDespede : public Comando {
-public:
-    bool executa(Contexto& contexto, const std::string& argumentos) override;
-    std::string getNome() const override { return "despede"; }
-    std::string ajudaResumida() const override;
-    std::string ajudaDetalhada() const override;
-};
-
 class ComandoGrava : public Comando {
 public:
     bool executa(Contexto& contexto, const std::string& argumentos) override;

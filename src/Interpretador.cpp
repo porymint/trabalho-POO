@@ -12,6 +12,7 @@
 #include "ComandosGerais.h"
 #include "ComandosListagem.h"
 #include "ComandosTempo.h"
+#include "ComandosEngenheiros.h"
 #include <iostream>
 #include <sstream>
 

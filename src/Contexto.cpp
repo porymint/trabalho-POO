@@ -5,7 +5,7 @@
 #include <string>
 
 Contexto::Contexto(Fabrica& fabrica, Ecra& ecra)
-    : fabrica(fabrica), ecra(ecra), terminar(false), nivelExecuta(0) {}
+        : fabrica(fabrica), ecra(ecra), terminar(false), nivelExecuta(0) {}
 
 void Contexto::apresenta() {
     const int linhaInicio = 3;
@@ -32,6 +32,7 @@ void Contexto::apresenta() {
         ecra.desenhaFabrica(fabrica, linhaInicio, colInicio);
         for (int i = 0; i < fabrica.getNumMaquinas(); ++i) {
             const Maquina* m = fabrica.getMaquinaPorIndice(i);
+            if (m == nullptr) continue;
             ecra.posicionaCursor(linhaInicio + m->getLinha(), colInicio + m->getColuna());
             ecra.escreve(m->getSimbolo());
         }
@@ -52,7 +53,7 @@ void Contexto::apresenta() {
     ecra.posicionaCursor(linhaInicio + 4, colPainel + 2);
     ecra.escreve("Maquinas: " + std::to_string(fabrica.getNumMaquinas()));
     ecra.posicionaCursor(linhaInicio + 5, colPainel + 2);
-    ecra.escreve("Engenheiros: 0");
+    ecra.escreve("Engenheiros: " + std::to_string(fabrica.getNumEngenheiros()));
 
     ecra.posicionaCursor(linhaInicio + 7, colPainel + 2);
     ecra.escreve("No ultimo instante:");

@@ -39,72 +39,6 @@ bool ComandoMelhora::executa(Contexto&, const std::string& argumentos) {
     return false;
 }
 
-// --- contrata ---
-std::string ComandoContrata::ajudaResumida() const {
-    return "contrata             contrata um engenheiro para a fabrica";
-}
-
-std::string ComandoContrata::ajudaDetalhada() const {
-    return "contrata\n"
-           "  Valida parametros (execucao completa na entrega final).\n";
-}
-
-bool ComandoContrata::executa(Contexto&, const std::string& argumentos) {
-    std::istringstream iss(argumentos);
-    std::string extra;
-    if (iss >> extra) {
-        std::cout << "Erro: parametros invalidos.\n" << ajudaResumida() << "\n";
-        return false;
-    }
-    std::cout << "Comando 'contrata' validado (execucao completa na entrega final).\n";
-    return false;
-}
-
-// --- atribui <engenheiro> <pos> ---
-std::string ComandoAtribui::ajudaResumida() const {
-    return "atribui <eng> <pos>  atribui um engenheiro a uma posicao/maquina";
-}
-
-std::string ComandoAtribui::ajudaDetalhada() const {
-    return "atribui <engenheiro> <pos>\n"
-           "  engenheiro : identificador do engenheiro.\n"
-           "  pos        : posicao em duas letras (ex.: aa).\n"
-           "  Valida parametros (execucao completa na entrega final).\n";
-}
-
-bool ComandoAtribui::executa(Contexto&, const std::string& argumentos) {
-    std::istringstream iss(argumentos);
-    std::string eng, pos, extra;
-    if (!(iss >> eng >> pos) || (iss >> extra) || !posValidaSintaxe(pos)) {
-        std::cout << "Erro: parametros invalidos.\n" << ajudaResumida() << "\n";
-        return false;
-    }
-    std::cout << "Comando 'atribui' validado para '" << eng << "' em '" << pos << "' (execucao completa na entrega final).\n";
-    return false;
-}
-
-// --- despede <engenheiro> ---
-std::string ComandoDespede::ajudaResumida() const {
-    return "despede <eng>        despede um engenheiro";
-}
-
-std::string ComandoDespede::ajudaDetalhada() const {
-    return "despede <engenheiro>\n"
-           "  engenheiro : identificador do engenheiro.\n"
-           "  Valida parametros (execucao completa na entrega final).\n";
-}
-
-bool ComandoDespede::executa(Contexto&, const std::string& argumentos) {
-    std::istringstream iss(argumentos);
-    std::string eng, extra;
-    if (!(iss >> eng) || (iss >> extra)) {
-        std::cout << "Erro: parametros invalidos.\n" << ajudaResumida() << "\n";
-        return false;
-    }
-    std::cout << "Comando 'despede' validado para '" << eng << "' (execucao completa na entrega final).\n";
-    return false;
-}
-
 // --- grava <nome> ---
 std::string ComandoGrava::ajudaResumida() const {
     return "grava <nome>         grava o estado atual da simulacao";
@@ -113,18 +47,24 @@ std::string ComandoGrava::ajudaResumida() const {
 std::string ComandoGrava::ajudaDetalhada() const {
     return "grava <nome>\n"
            "  nome : etiqueta do estado a gravar.\n"
-           "  Valida parametros (execucao completa na entrega final).\n";
+           "  Guarda em memoria uma copia do estado atual da fabrica.\n";
 }
 
-bool ComandoGrava::executa(Contexto&, const std::string& argumentos) {
+bool ComandoGrava::executa(Contexto& ctx, const std::string& argumentos) {
     std::istringstream iss(argumentos);
     std::string nome, extra;
     if (!(iss >> nome) || (iss >> extra)) {
         std::cout << "Erro: parametros invalidos.\n" << ajudaResumida() << "\n";
         return false;
     }
-    std::cout << "Comando 'grava' validado para '" << nome << "' (execucao completa na entrega final).\n";
-    return false;
+
+    if (!ctx.getFabrica().gravaCopia(nome)) {
+        std::cout << "Erro: nao foi possivel gravar a copia '" << nome << "'.\n";
+        return false;
+    }
+
+    std::cout << "Copia '" << nome << "' gravada com sucesso.\n";
+    return true;
 }
 
 // --- recupera <nome> ---
@@ -135,16 +75,22 @@ std::string ComandoRecupera::ajudaResumida() const {
 std::string ComandoRecupera::ajudaDetalhada() const {
     return "recupera <nome>\n"
            "  nome : etiqueta do estado gravado.\n"
-           "  Valida parametros (execucao completa na entrega final).\n";
+           "  Repoe a fabrica para o estado guardado sem apagar a copia.\n";
 }
 
-bool ComandoRecupera::executa(Contexto&, const std::string& argumentos) {
+bool ComandoRecupera::executa(Contexto& ctx, const std::string& argumentos) {
     std::istringstream iss(argumentos);
     std::string nome, extra;
     if (!(iss >> nome) || (iss >> extra)) {
         std::cout << "Erro: parametros invalidos.\n" << ajudaResumida() << "\n";
         return false;
     }
-    std::cout << "Comando 'recupera' validado para '" << nome << "' (execucao completa na entrega final).\n";
-    return false;
+
+    if (!ctx.getFabrica().recuperaCopia(nome)) {
+        std::cout << "Erro: nao foi possivel recuperar a copia '" << nome << "'.\n";
+        return false;
+    }
+
+    std::cout << "Copia '" << nome << "' recuperada com sucesso.\n";
+    return true;
 }

@@ -5,6 +5,7 @@
 #ifndef TP_FABRICA_H
 #define TP_FABRICA_H
 
+#include "Engenheiro.h"
 #include <string>
 
 class Maquina;
@@ -32,10 +33,36 @@ private:
     int instante;
     int creditos;
 
+    struct CopiaFabrica {
+        std::string nome;
+        int linhas = 0;
+        int colunas = 0;
+        Terreno* grelha = nullptr;
+        int instante = 0;
+        int creditos = 0;
+        Maquina** maquinas = nullptr;
+        int numMaquinas = 0;
+        Engenheiro** engenheiros = nullptr;
+        int numEngenheiros = 0;
+    };
+
+    CopiaFabrica* copias;
+    int numCopias;
+    int capacidadeCopias;
+
+    int procuraCopia(const std::string& nome) const;
+    void aumentaCopias();
+    void libertaCopia(CopiaFabrica& copia);
+
     // Arrays dinamicos geridos com new[]/delete[] (crescem por duplicacao).
     Maquina** maquinas;          // a Fabrica e dona das maquinas apontadas
     int numMaquinas;
     int capacidadeMaquinas;
+
+    Engenheiro** engenheiros;    // a Fabrica e dona dos engenheiros apontados
+    int numEngenheiros;
+    int capacidadeEngenheiros;
+    int proximoIdEngenheiro;
 
     std::string* eventos;        // resumo do ultimo instante
     int numEventos;
@@ -44,6 +71,9 @@ private:
     void alocaMemoria(int nl, int nc);
     void libertaMemoria();
     void aumentaMaquinas();
+    void aumentaEngenheiros();
+    void libertaEngenheiros();
+    int procuraIndiceEngenheiro(int id) const;
     void aumentaEventos();
 
 public:
@@ -75,14 +105,26 @@ public:
     // posse) se a posicao for invalida, for uma cratera ou ja estiver ocupada.
     bool adicionaMaquina(Maquina* m);
 
+    // --- Engenheiros ---
+    int getNumEngenheiros() const { return numEngenheiros; }
+    Engenheiro* getEngenheiroPorIndice(int i) const;
+    bool contratarEngenheiro(const std::string& nome, int& idCriado);
+    bool atribuirEngenheiro(int id, int l, int c);
+    bool despedirEngenheiro(int id);
+    int contarEngenheirosNaMaquina(int l, int c) const;
+
     // --- Resumo do ultimo instante (painel de estado) ---
     void registaEvento(const std::string& texto);
     int getNumEventos() const { return numEventos; }
-    const std::string& getEvento(int i) const { return eventos[i]; }   // 0 <= i < getNumEventos()
+    const std::string& getEvento(int i) const { return eventos[i]; }
 
     bool comprarMaquina(char tipo, int l, int c, char dir);
     bool venderMaquina(int l, int c);
     bool rodarMaquina(int l, int c, char dir);
+
+    // --- Copias em memoria (grava / recupera) ---
+    bool gravaCopia(const std::string& nome);
+    bool recuperaCopia(const std::string& nome);
 };
 
 #endif //TP_FABRICA_H
