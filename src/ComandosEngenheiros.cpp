@@ -84,7 +84,7 @@ bool ComandoAtribui::executa(Contexto& ctx, const std::string& argumentos) {
     }
 
     Fabrica& fab = ctx.getFabrica();
-    if (!fab.atribuirEngenheiro(id, linha, coluna)) {
+    if (!fab.atribuiEngenheiro(id, linha, coluna)) {
         std::cout << "Erro: nao foi possivel atribuir o engenheiro " << id
                   << " a posicao '" << lc << "'.\n";
         return false;
