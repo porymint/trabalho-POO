@@ -7,26 +7,26 @@
 
 #include <string>
 
+class Maquina;
+
 class Engenheiro {
 private:
     int id;
     std::string nome;
-    bool atribuido;
-    int linhaMaquina;
-    int colunaMaquina;
+    Maquina* maquinaAssociada;
 
 public:
-    Engenheiro(int id, const std::string& nome);
+    Engenheiro(int id, const std::string& nome, Maquina* maquina = nullptr);
 
     int getId() const { return id; }
     const std::string& getNome() const { return nome; }
 
-    bool estaAtribuido() const { return atribuido; }
-    int getLinhaMaquina() const { return linhaMaquina; }
-    int getColunaMaquina() const { return colunaMaquina; }
+    Maquina* getMaquina() const { return maquinaAssociada; }
+    void associar(Maquina* m);
+    void desassociar();
+    bool estaLivre() const { return maquinaAssociada == nullptr; }
 
-    void atribuiMaquina(int linha, int coluna);
-    void libertaMaquina();
+    std::string getDescricao() const;
 };
 
-#endif //TP_ENGENHEIRO_H
+#endif

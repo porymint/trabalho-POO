@@ -2,6 +2,7 @@
 #include "Ecra.h"
 #include "Fabrica.h"
 #include "Maquina.h"
+#include "Engenheiro.h" 
 #include <string>
 
 Contexto::Contexto(Fabrica& fabrica, Ecra& ecra)

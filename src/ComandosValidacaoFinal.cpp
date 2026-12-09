@@ -4,6 +4,8 @@
 #include "ComandosValidacaoFinal.h"
 #include "Contexto.h"
 #include "Fabrica.h"
+#include "Engenheiro.h"
+#include "Maquina.h"
 #include <iostream>
 #include <sstream>
 #include <cctype>
@@ -25,18 +27,31 @@ std::string ComandoMelhora::ajudaResumida() const {
 std::string ComandoMelhora::ajudaDetalhada() const {
     return "melhora <pos>\n"
            "  pos : posicao em duas letras (ex.: aa).\n"
-           "  Valida parametros (execucao completa na entrega final).\n";
+           "  Aplica a melhoria disponivel da maquina (se aplicavel e houver creditos).\n"
+           "  Exemplo: melhora hi\n";
 }
 
-bool ComandoMelhora::executa(Contexto&, const std::string& argumentos) {
+bool ComandoMelhora::executa(Contexto& contexto, const std::string& argumentos) {
     std::istringstream iss(argumentos);
     std::string pos, extra;
     if (!(iss >> pos) || (iss >> extra) || !posValidaSintaxe(pos)) {
         std::cout << "Erro: parametros invalidos.\n" << ajudaResumida() << "\n";
         return false;
     }
-    std::cout << "Comando 'melhora' validado para '" << pos << "' (execucao completa na entrega final).\n";
-    return false;
+
+    int l = static_cast<char>(std::tolower(static_cast<unsigned char>(pos[0]))) - 'a';
+    int c = static_cast<char>(std::tolower(static_cast<unsigned char>(pos[1]))) - 'a';
+    Fabrica& fabrica = contexto.getFabrica();
+
+    std::string detalhe;
+    if (!fabrica.melhorarMaquina(l, c, detalhe)) {
+        std::cout << "Erro ao melhorar em '" << pos << "': " << detalhe << ".\n";
+        return false;
+    }
+
+    std::cout << "Melhoria aplicada em '" << pos << "': " << detalhe
+              << " (creditos: " << fabrica.getCreditos() << ").\n";
+    return true;
 }
 
 // --- grava <nome> ---

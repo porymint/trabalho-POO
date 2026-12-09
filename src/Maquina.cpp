@@ -1,13 +1,10 @@
-//
-// Created by Pedro Freitas on 03/11/2026.
-//
-
+// Maquina.cpp
 #include "Maquina.h"
 #include "Fabrica.h"
 #include <algorithm>
 
 Maquina::Maquina(int linha, int coluna, char direcao)
-        : linha(linha), coluna(coluna), direcao(direcao) {}
+        : linha(linha), coluna(coluna), direcao(direcao), engenheirosAssociados(0) {}
 
 int Maquina::duracaoEfetiva(int duracaoBase, int numEngenheiros) const {
     int base = std::max(1, duracaoBase);

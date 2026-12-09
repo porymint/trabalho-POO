@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(TP
         Fabrica.cpp
-        Posicao.cpp
+        Terreno.cpp
         Comandos.cpp
         Contexto.cpp
         Engenheiro.cpp

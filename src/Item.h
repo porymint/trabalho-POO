@@ -14,11 +14,16 @@ private:
     int valor;
 
 public:
-    Item(char simbolo, const std::string& nome, int valor);
+    Item(char simbolo = '?', const std::string& nome = "", int valor = 0);
 
     char getSimbolo() const;
     const std::string& getNome() const;
     int getValor() const;
+
+    bool isMateriaPrima() const;
+    bool criaItemRefinado(Item& outRefinado) const;
+
+    static bool porSimbolo(char simbolo, Item& outItem);
 };
 
-#endif //TP_ITEM_H
+#endif
